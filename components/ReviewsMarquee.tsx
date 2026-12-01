@@ -56,9 +56,6 @@ function MarqueeRow({
         }
         .to-left { animation-name: to-left; }
         .to-right { animation-name: to-right; }
-        @media (prefers-reduced-motion: reduce) {
-          .marquee { animation: none; }
-        }
       `}</style>
     </>
   );

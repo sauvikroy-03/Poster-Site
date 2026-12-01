@@ -13,14 +13,18 @@ async function getUserContact(): Promise<{ email?: string; phone?: string }> {
 
   const cookieStore = await cookies();
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll: () => cookieStore.getAll(),
-      setAll: (cookiesToSet) => {
-        cookiesToSet.forEach(({ name, value, options }) =>
-          cookieStore.set(name, value, options)
-        );
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: (cookiesToSet) => {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          } catch {
+            // Read-only inside Server Component render; middleware refreshes tokens
+          }
+        },
       },
-    },
   });
 
   const { data } = await supabase.auth.getUser();
@@ -54,13 +58,15 @@ export default function AccountPage() {
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
       {/* Tabs switch on the client, so there is no server round trip when clicking */}
-      <AccountTabs
-        profile={
-          <Suspense fallback={<PanelSkeleton />}>
-            <ProfileView />
-          </Suspense>
-        }
-      />
+      <Suspense fallback={<div className="mx-auto w-full max-w-[1400px] px-6 py-10 md:py-14"><PanelSkeleton /></div>}>
+        <AccountTabs
+          profile={
+            <Suspense fallback={<PanelSkeleton />}>
+              <ProfileView />
+            </Suspense>
+          }
+        />
+      </Suspense>
     </div>
   );
 }

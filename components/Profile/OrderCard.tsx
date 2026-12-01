@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Check, ChevronDown, Copy, Download, XCircle } from "lucide-react";
+import { Check, ChevronDown, Copy, Info, Loader2, XCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -64,13 +64,21 @@ export interface Order {
   order_status_history?: StatusHistoryRow[];
 }
 
+const CANCELLABLE_STATUSES = ["pending", "confirmed", "processing"];
+const NON_DISPLAY_CANCEL_STATUSES = ["cancelled", "canceled", "delivered", "returned", "refunded"];
+
 interface OrderCardProps {
   order: Order;
+  onOrderUpdated?: (orderId: string, patch: Partial<Order>) => void;
 }
 
-export default function OrderCard({ order }: OrderCardProps) {
+export default function OrderCard({ order, onOrderUpdated }: OrderCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [copiedAwb, setCopiedAwb] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  const canCancel = CANCELLABLE_STATUSES.includes(order.status);
+  const showCancelSection = !NON_DISPLAY_CANCEL_STATUSES.includes(order.status);
 
   const placedDate = new Date(order.placed_at).toLocaleDateString("en-IN", {
     day: "numeric",
@@ -80,12 +88,34 @@ export default function OrderCard({ order }: OrderCardProps) {
 
   const totalItems = order.order_items.reduce((sum, item) => sum + item.quantity, 0);
 
-  const handleDownloadReceipt = () => {
-    toast("Receipt download coming soon", { icon: "🧾" });
-  };
+  const handleCancelOrder = async () => {
+    if (!canCancel || isCancelling) return;
+    if (!window.confirm("Are you sure you want to cancel this order?")) return;
 
-  const handleCancelOrder = () => {
-    toast("Cancel order coming soon", { icon: "⚠️" });
+    setIsCancelling(true);
+    try {
+      const res = await fetch("/api/myorders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.order_id }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        toast.error(data.message || "Failed to cancel order.");
+        return;
+      }
+
+      onOrderUpdated?.(order.order_id, {
+        status: data.status,
+        order_status_history: data.order_status_history,
+      });
+      toast.success("Order cancelled");
+    } catch {
+      toast.error("Something went wrong while cancelling the order.");
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   const handleCopyAwb = async () => {
@@ -104,12 +134,12 @@ export default function OrderCard({ order }: OrderCardProps) {
   return (
     <div className="w-full border-2 border-border bg-card text-card-foreground shadow-[4px_4px_0_0_var(--border)]">
       {/* Summary row — always visible */}
-      <div className="flex w-full items-center justify-between gap-4 border-b-2 border-border px-5 py-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 border-b-2 border-border px-4 py-3.5 sm:flex-nowrap sm:gap-4 sm:px-5 sm:py-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground sm:text-xs">
             ORDER // #{order.order_number}
           </span>
-          <span className="text-sm font-extrabold uppercase tracking-tight text-foreground">
+          <span className="text-sm font-extrabold uppercase tracking-tight text-foreground sm:text-base">
             {placedDate}
           </span>
         </div>
@@ -119,7 +149,7 @@ export default function OrderCard({ order }: OrderCardProps) {
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
-            className="flex cursor-pointer items-center gap-1.5 border-2 border-border bg-primary px-3 py-1.5 text-xs font-black uppercase tracking-wider text-primary-foreground shadow-[2px_2px_0_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+            className="flex cursor-pointer items-center gap-1.5 border-2 border-border bg-primary px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-primary-foreground shadow-[2px_2px_0_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:px-3.5 sm:text-xs"
           >
             {isExpanded ? "Hide Details" : "View Details"}
             <ChevronDown
@@ -130,10 +160,10 @@ export default function OrderCard({ order }: OrderCardProps) {
           </button>
 
           <div className="flex flex-col items-end">
-            <span className="font-mono text-base font-black tracking-tight text-foreground">
+            <span className="font-mono text-sm font-black tracking-tight text-foreground sm:text-base">
               ₹{order.total_amount.toLocaleString("en-IN")}
             </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground sm:text-xs">
               {totalItems} {totalItems === 1 ? "item" : "items"}
             </span>
           </div>
@@ -141,7 +171,7 @@ export default function OrderCard({ order }: OrderCardProps) {
       </div>
 
       {/* Order tracking — always visible */}
-      <div className="bg-card px-5 pb-5 pt-4">
+      <div className="bg-card px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
         <OrderTracker
           status={order.status}
           history={order.order_status_history ?? []}
@@ -149,11 +179,11 @@ export default function OrderCard({ order }: OrderCardProps) {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-2 border-border bg-muted/40 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 font-mono text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+            <span className="shrink-0 font-mono text-[11px] font-black uppercase tracking-wider text-muted-foreground sm:text-xs">
               AWB :
             </span>
             {order.awb_number?.trim() ? (
-              <span className="truncate font-mono text-xs font-bold text-foreground">
+              <span className="truncate font-mono text-xs font-bold text-foreground sm:text-[13px]">
                 {order.awb_number.trim()}
               </span>
             ) : (
@@ -167,7 +197,7 @@ export default function OrderCard({ order }: OrderCardProps) {
               type="button"
               onClick={handleCopyAwb}
               aria-label="Copy AWB number"
-              className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-border bg-card px-2.5 py-1 font-mono text-[10px] font-black uppercase tracking-wider text-foreground shadow-[2px_2px_0_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-border bg-card px-2.5 py-1 font-mono text-[11px] font-black uppercase tracking-wider text-foreground shadow-[2px_2px_0_0_var(--border)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:text-xs"
             >
               {copiedAwb ? (
                 <>
@@ -398,27 +428,41 @@ export default function OrderCard({ order }: OrderCardProps) {
           </div>
 
           {/* Action buttons */}
-          <div className="mt-5 flex flex-wrap gap-3 border-t-2 border-border pt-4">
-            <button
-              type="button"
-              onClick={handleDownloadReceipt}
-              className="flex items-center gap-2 border-2 border-border bg-card px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-foreground shadow-[3px_3px_0_0_var(--border)] transition-transform hover:bg-muted active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-            >
-              <Download className="h-4 w-4" />
-              Download Receipt
-            </button>
-
-            {order.status !== "cancelled" && order.status !== "delivered" && (
-              <button
-                type="button"
-                onClick={handleCancelOrder}
-                className="flex items-center gap-2 border-2 border-destructive bg-card px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-destructive shadow-[3px_3px_0_0_var(--destructive)] transition-transform hover:bg-destructive/10 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-              >
-                <XCircle className="h-4 w-4" />
-                Cancel Order
-              </button>
-            )}
-          </div>
+          {showCancelSection && (
+            <div className="mt-5 flex flex-col gap-3 border-t-2 border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+              {canCancel ? (
+                <button
+                  type="button"
+                  onClick={handleCancelOrder}
+                  disabled={isCancelling}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 border-2 border-destructive bg-card px-4 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-destructive shadow-[3px_3px_0_0_var(--destructive)] transition-transform hover:bg-destructive/10 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:py-2 sm:text-[13px]"
+                >
+                  {isCancelling ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <XCircle className="h-4 w-4" />
+                  )}
+                  {isCancelling ? "Cancelling..." : "Cancel Order"}
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="flex w-full cursor-not-allowed items-center justify-center gap-2 border-2 border-border/40 bg-muted px-4 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-muted-foreground opacity-60 sm:w-auto sm:py-2 sm:text-[13px]"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Cancel Order
+                  </button>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-muted-foreground">
+                    <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Cannot cancel once printed</span>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

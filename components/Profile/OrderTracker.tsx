@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ClipboardCheck, Package, PackageCheck, XCircle } from "lucide-react";
+import { ClipboardCheck, Package, PackageCheck, Printer, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,6 +16,7 @@ const STEPS: {
   timeStatuses?: string[];
 }[] = [
   { key: "placed", label: "Placed", icon: ClipboardCheck, statuses: ["confirmed"], timeStatuses: ["confirmed"] },
+  { key: "printed", label: "Printed", icon: Printer, statuses: ["printed"] },
   { key: "packed", label: "Packed", icon: Package, statuses: ["packed"] },
   { key: "delivered", label: "Delivered", icon: PackageCheck, statuses: ["delivered"] },
 ];
@@ -64,8 +65,8 @@ export default function OrderTracker({ status, history = [] }: OrderTrackerProps
   if (CANCELLED.includes(status)) {
     const when = firstTime(history, CANCELLED);
     return (
-      <div className="inline-flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
-        <XCircle size={14} />
+      <div className="inline-flex flex-wrap items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive sm:text-sm">
+        <XCircle size={15} className="shrink-0" />
         <span>Order cancelled</span>
         {when && <span className="font-normal text-destructive/80">on {formatStamp(when)}</span>}
       </div>
@@ -90,7 +91,7 @@ export default function OrderTracker({ status, history = [] }: OrderTrackerProps
   return (
     <div className="w-full">
       {/* Compact stepper: capped width, left-aligned */}
-      <ol className="grid max-w-[26rem] grid-cols-3" aria-label="Order progress">
+      <ol className="grid w-full max-w-[26rem] grid-cols-4 sm:max-w-[30rem]" aria-label="Order progress">
         {stepData.map(({ step, isDone, isCurrent, isReached, when }, i) => {
           const Icon = step.icon;
           const isLast = i === STEPS.length - 1;
@@ -103,7 +104,7 @@ export default function OrderTracker({ status, history = [] }: OrderTrackerProps
             >
               <span
                 className={cn(
-                  "flex min-h-[26px] items-end px-0.5 text-[11px] leading-[13px] sm:min-h-0 sm:text-xs",
+                  "flex min-h-[26px] items-end px-0.5 text-[11px] leading-[13px] sm:min-h-0 sm:text-[13px] sm:leading-4",
                   isCurrent ? "font-bold text-foreground" : isReached ? "font-medium text-foreground/80" : "font-medium text-muted-foreground"
                 )}
               >
@@ -132,13 +133,13 @@ export default function OrderTracker({ status, history = [] }: OrderTrackerProps
 
                 <span
                   className={cn(
-                    "relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-card",
+                    "relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-card sm:h-8 sm:w-8",
                     isDone && cn("border-transparent", accent),
                     isCurrent && "border-border text-foreground ring-4 ring-border/10",
                     !isReached && "border-border/40 text-muted-foreground/40"
                   )}
                 >
-                  <Icon size={13} strokeWidth={2.25} />
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.25} />
                 </span>
               </div>
 

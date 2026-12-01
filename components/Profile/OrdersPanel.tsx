@@ -74,10 +74,20 @@ export default function OrdersPanel({ isActive = true }: { isActive?: boolean })
     );
   }
 
+  const handleOrderUpdated = (orderId: string, patch: Partial<Order>) => {
+    setOrders((prev) =>
+      prev.map((order) => (order.order_id === orderId ? { ...order, ...patch } : order))
+    );
+  };
+
   return (
     <div className="flex w-full flex-col gap-6">
       {orders.map((order) => (
-        <OrderCard key={order.order_id} order={order} />
+        <OrderCard
+          key={order.order_id}
+          order={order}
+          onOrderUpdated={handleOrderUpdated}
+        />
       ))}
     </div>
   );
