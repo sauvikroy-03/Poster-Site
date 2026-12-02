@@ -344,6 +344,11 @@ export default function CustomizeStudio() {
             image={image}
             fit={fit}
             size={size}
+            selectedMaterial={selectedMaterial}
+            onSelectSize={(nextSizeId) => {
+              setSizeId(nextSizeId);
+              setAddedToCart(false);
+            }}
             onAdjust={() => openModal("fit")}
             onReplace={() => openModal("source")}
             onRemove={handleRemove}
@@ -351,82 +356,84 @@ export default function CustomizeStudio() {
         </div>
       </section>
 
-      {/* ================= Step 03: size + material + cart ================= */}
+      {/* ================= Step 03: size (mobile only) + material + cart ================= */}
       <section className="border-2 border-border bg-card p-5 shadow-[6px_6px_0_0_var(--border)] sm:p-8">
-        <StepHeader step="03" title="Pick a size." />
+        <div className="md:hidden">
+          <StepHeader step="03" title="Pick a size." />
 
-        <div
-          role="radiogroup"
-          aria-label="Poster size"
-          className="grid grid-cols-3 gap-2 pt-5 sm:gap-3"
-        >
-          {SIZES.map((s) => {
-            const disabled = split && !s.splitOk;
-            const selected = s.id === sizeId;
-            const [w, h] = printMm(orientation.id, s, split);
-            const sPrice = getCustomPosterPrice({
-              sizeId: s.id as CustomSizeId,
-              split,
-              material: selectedMaterial,
-            });
+          <div
+            role="radiogroup"
+            aria-label="Poster size"
+            className="grid grid-cols-3 gap-2 pt-5 sm:gap-3"
+          >
+            {SIZES.map((s) => {
+              const disabled = split && !s.splitOk;
+              const selected = s.id === sizeId;
+              const [w, h] = printMm(orientation.id, s, split);
+              const sPrice = getCustomPosterPrice({
+                sizeId: s.id as CustomSizeId,
+                split,
+                material: selectedMaterial,
+              });
 
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={disabled}
-                onClick={() => {
-                  setSizeId(s.id as CustomSizeId);
-                  setAddedToCart(false);
-                }}
-                className={cn(
-                  FOCUS,
-                  "flex cursor-pointer flex-col gap-1 border-2 border-border p-3 text-left transition-[transform,box-shadow] disabled:cursor-not-allowed disabled:opacity-40 sm:p-4",
-                  selected
-                    ? "bg-accent shadow-[3px_3px_0_0_var(--border)]"
-                    : "bg-card enabled:hover:-translate-y-0.5 enabled:hover:bg-muted"
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-black uppercase leading-none tracking-tight text-foreground sm:text-3xl">
-                    {s.label}
-                  </span>
-                  {!disabled && (
-                    <span className="font-mono text-xs font-black text-foreground sm:text-sm">
-                      ₹{sPrice.toLocaleString("en-IN")}
-                    </span>
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={disabled}
+                  onClick={() => {
+                    setSizeId(s.id as CustomSizeId);
+                    setAddedToCart(false);
+                  }}
+                  className={cn(
+                    FOCUS,
+                    "flex cursor-pointer flex-col gap-1 border-2 border-border p-3 text-left transition-[transform,box-shadow] disabled:cursor-not-allowed disabled:opacity-40 sm:p-4",
+                    selected
+                      ? "bg-accent shadow-[3px_3px_0_0_var(--border)]"
+                      : "bg-card enabled:hover:-translate-y-0.5 enabled:hover:bg-muted"
                   )}
-                </div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-foreground/70 sm:text-[11px] sm:tracking-[0.12em]">
-                  {disabled ? "No split" : `${w}×${h} mm`}
-                </span>
-              </button>
-            );
-          })}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-2xl font-black uppercase leading-none tracking-tight text-foreground sm:text-3xl">
+                      {s.label}
+                    </span>
+                    {!disabled && (
+                      <span className="font-mono text-xs font-black text-foreground sm:text-sm">
+                        ₹{sPrice.toLocaleString("en-IN")}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-foreground/70 sm:text-[11px] sm:tracking-[0.12em]">
+                    {disabled ? "No split" : `${w}×${h} mm`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {split && (
+            <p className="mt-4 text-sm font-semibold text-muted-foreground">
+              {SPLIT_PIECES} panels, each {pw} × {ph} mm (total {tw} × {th} mm).
+            </p>
+          )}
+
+          {quality && image && (
+            <p className="mt-3 text-sm font-semibold text-muted-foreground">
+              {quality.level === "good" &&
+                `At ${size.label} your photo prints sharp (about ${quality.dpi} dpi).`}
+              {quality.level === "soft" &&
+                `At ${size.label} your photo prints at about ${quality.dpi} dpi, so it may look slightly soft.`}
+              {quality.level === "low" &&
+                `At ${size.label} your photo prints at only about ${quality.dpi} dpi. Expect blur, or pick a smaller size.`}
+              {!quality.covers && " Part of the poster will stay white."}
+            </p>
+          )}
         </div>
 
-        {split && (
-          <p className="mt-4 text-sm font-semibold text-muted-foreground">
-            {SPLIT_PIECES} panels, each {pw} × {ph} mm (total {tw} × {th} mm).
-          </p>
-        )}
-
-        {quality && image && (
-          <p className="mt-3 text-sm font-semibold text-muted-foreground">
-            {quality.level === "good" &&
-              `At ${size.label} your photo prints sharp (about ${quality.dpi} dpi).`}
-            {quality.level === "soft" &&
-              `At ${size.label} your photo prints at about ${quality.dpi} dpi, so it may look slightly soft.`}
-            {quality.level === "low" &&
-              `At ${size.label} your photo prints at only about ${quality.dpi} dpi. Expect blur, or pick a smaller size.`}
-            {!quality.covers && " Part of the poster will stay white."}
-          </p>
-        )}
-
         {/* Paper Material Picker */}
-        <div className="mt-6 border-t-2 border-border pt-5">
+        <div className="mt-6 border-t-2 border-border pt-5 md:mt-0 md:border-t-0 md:pt-0">
           <p className={labelClass}>Paper stock</p>
           {materials.length > 0 ? (
             <div
