@@ -480,6 +480,19 @@ export default function CustomizeStudio() {
           )}
         </div>
 
+        {/* Selected Size Summary */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-border pt-4">
+          <span className={labelClass}>Selected Size</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-base font-black uppercase tracking-tight text-foreground sm:text-lg">
+              {size.label}
+            </span>
+            <span className="font-mono text-xs font-bold uppercase text-muted-foreground">
+              ({tw} × {th} mm{split ? ` · ${SPLIT_PIECES} panels` : ""})
+            </span>
+          </div>
+        </div>
+
         {/* Price + Quantity + Add to cart */}
         <div className="mt-6 flex flex-col gap-4 border-t-2 border-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
