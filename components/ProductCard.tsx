@@ -96,7 +96,7 @@ export default function ProductCard({
       <div className="p-1.5 pb-1 @[230px]:p-2.5 @[230px]:pb-1.5 @[280px]:p-3 @[280px]:pb-2">
         <div className="relative aspect-[5/6] w-full overflow-hidden border-2 border-border/20 bg-muted">
           {isNew && (
-            <span className="pointer-events-none absolute left-2 top-2 z-10 border-2 border-border bg-accent px-2 py-0.5 font-mono text-[11px] font-black uppercase tracking-wider text-foreground shadow-[1px_1px_0_0_var(--border)] @[230px]:px-2.5 @[230px]:py-1 @[230px]:text-xs">
+            <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 border-2 border-border bg-accent px-1.5 py-0.5 font-mono text-[9px] font-black uppercase leading-none tracking-wider text-foreground shadow-[1px_1px_0_0_var(--border)] sm:left-2 sm:top-2 sm:px-2 sm:py-0.5 sm:text-[10px] @[230px]:px-2.5 @[230px]:py-1 @[230px]:text-xs">
               New
             </span>
           )}
@@ -166,7 +166,7 @@ export default function ProductCard({
         <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-1">
           <h3
             title={prod_name}
-            className="w-full truncate text-[clamp(11px,5.8cqi,18px)] font-black uppercase leading-tight text-foreground"
+            className="w-full truncate text-[11px] font-black uppercase leading-tight text-foreground sm:text-[clamp(12px,5.8cqi,18px)]"
           >
             {prod_name}
           </h3>
@@ -178,7 +178,7 @@ export default function ProductCard({
             {prod_category}
           </p> */}
 
-          {reviewCount > 0 ? (
+          {/* {reviewCount > 0 ? (
             <div className="flex items-center gap-1.5">
               <Stars rating={avgRating} size={14} />
               <span className="text-[clamp(9px,3.6cqi,12px)] font-bold text-muted-foreground">
@@ -189,7 +189,7 @@ export default function ProductCard({
             <span className="text-[clamp(9px,3.6cqi,12px)] font-bold uppercase tracking-wide text-muted-foreground">
               No ratings yet
             </span>
-          )}
+          )} */}
         </div>
 
         {/* Row 2: price stack */}

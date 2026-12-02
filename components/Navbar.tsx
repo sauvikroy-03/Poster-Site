@@ -27,6 +27,7 @@ const FOCUS =
 
 const NAV_LINKS = [
   { href: "/categories", label: "Categories" },
+  { href: "/#exclusive-posters", label: "Exclusive" },
   { href: "/customize", label: "Customize" },
   { href: "/about", label: "About" },
 ];
@@ -186,11 +187,23 @@ export default function Navbar() {
           {/* Links */}
           <nav className="hidden items-center gap-8 md:flex">
             {NAV_LINKS.map(({ href, label }) => {
-              const isActive = pathname === href || pathname.startsWith(`${href}/`);
+              const isHashLink = href.startsWith("/#");
+              const isActive =
+                !isHashLink && (pathname === href || pathname.startsWith(`${href}/`));
               return (
                 <Link
                   key={href}
                   href={href}
+                  onClick={(e) => {
+                    if (isHashLink && pathname === "/") {
+                      const targetId = href.slice(2);
+                      const el = document.getElementById(targetId);
+                      if (el) {
+                        e.preventDefault();
+                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }
+                    }
+                  }}
                   aria-current={isActive ? "page" : undefined}
                   className={`${FOCUS} border-b-2 py-1 text-sm font-semibold text-foreground transition-colors ${
                     isActive

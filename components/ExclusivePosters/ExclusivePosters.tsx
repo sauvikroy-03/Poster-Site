@@ -8,27 +8,27 @@ interface ExclusivePostersProps {
   products?: ProjectDataInterface[];
 }
 
-// Column top drop offsets & proportional frame scales to mimic a curated salon gallery wall
+// Drop mobile stagger (< sm) for a clean 2-col grid; stagger columns on tablet (sm:/md:) and desktop (lg:)
 const COLUMN_OFFSETS = [
-  "pt-0",
-  "pt-8 sm:pt-12 lg:pt-14",
-  "pt-2 sm:pt-4 lg:pt-5",
-  "pt-10 sm:pt-14 lg:pt-20",
+  "mt-0",
+  "mt-0 sm:mt-8 lg:mt-12",
+  "mt-0",
+  "mt-0 sm:mt-8 lg:mt-12",
 ] as const;
 
 const SLOT_SCALES = [
-  "w-full max-w-[90%] mr-auto",
-  "w-full max-w-full",
-  "w-full max-w-[84%] ml-auto",
-  "w-full max-w-[94%] mx-auto",
-  "w-full max-w-[86%] ml-auto",
-  "w-full max-w-[92%] mr-auto",
+  "w-full sm:max-w-[90%] sm:mr-auto",
+  "w-full",
+  "w-full sm:max-w-[84%] sm:ml-auto",
+  "w-full sm:max-w-[94%] sm:mx-auto",
+  "w-full sm:max-w-[86%] sm:ml-auto",
+  "w-full sm:max-w-[92%] sm:mr-auto",
 ] as const;
 
 const SMALL_SET_FRAMES = [
-  "w-[44%] max-w-[260px] md:mt-8",
-  "w-[48%] max-w-[320px] mt-6 md:mt-0",
-  "w-[42%] max-w-[245px] md:mt-14",
+  "w-[47%] sm:w-[44%] max-w-[260px] mt-0",
+  "w-[47%] sm:w-[48%] max-w-[320px] mt-0 sm:mt-8 lg:mt-12",
+  "w-[47%] sm:w-[42%] max-w-[245px] mt-0",
 ] as const;
 
 export default async function ExclusivePosters({
@@ -52,14 +52,15 @@ export default async function ExclusivePosters({
 
   return (
     <section
-      className="w-full border-b-2 border-border bg-accent"
+      id="exclusive-posters"
+      className="w-full scroll-mt-16 border-b-2 border-border bg-accent"
       style={{
         backgroundImage:
           "radial-gradient(color-mix(in oklch, var(--border) 24%, transparent) 1px, transparent 1px)",
         backgroundSize: "18px 18px",
       }}
     >
-      <div className="mx-auto max-w-[1400px] px-6 py-16 sm:px-12 lg:py-20">
+      <div className="mx-auto max-w-[1400px] px-3 py-14 sm:px-12 sm:py-16 lg:py-20">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-xl">
@@ -87,7 +88,7 @@ export default async function ExclusivePosters({
 
         {/* Gallery wall hanging */}
         {exclusive.length < 4 ? (
-          <div className="mt-10 flex flex-wrap items-start justify-center gap-4 sm:gap-7 lg:mt-12 lg:gap-10">
+          <div className="mt-10 flex flex-wrap items-start justify-center gap-3 sm:gap-7 lg:mt-12 lg:gap-10">
             {exclusive.map((product, idx) => (
               <div
                 key={product.prod_id}
@@ -102,11 +103,11 @@ export default async function ExclusivePosters({
             ))}
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-2 items-start gap-4 sm:gap-6 lg:mt-12 lg:grid-cols-4 lg:gap-8">
+          <div className="mt-10 grid grid-cols-2 items-start gap-3 sm:gap-6 lg:mt-12 lg:grid-cols-4 lg:gap-8">
             {columns.map((col, colIdx) => (
               <div
                 key={colIdx}
-                className={`flex flex-col gap-6 sm:gap-8 ${COLUMN_OFFSETS[colIdx]}`}
+                className={`flex flex-col gap-3 sm:gap-6 lg:gap-8 ${COLUMN_OFFSETS[colIdx]}`}
               >
                 {col.map(({ product, slotIndex }) => (
                   <div
