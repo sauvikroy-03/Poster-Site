@@ -8,6 +8,7 @@
     prod_preview_image?:string | null,
     created_at?:string | null,
     is_trending:boolean,
+    is_premium?:boolean | null,
     hero_visible:boolean,
     hero_order?:number | null,
     product_variants: {

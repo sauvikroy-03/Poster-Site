@@ -4,6 +4,7 @@ import { CategoryInterface } from "@/types/categoryDetails";
 import Hero from "@/components/Hero";
 import FeaturedCategories from "@/components/FeaturedCategories";
 import TrendingPosters from "@/components/TrendingPosters";
+import ExclusivePosters from "@/components/ExclusivePosters/ExclusivePosters";
 import Showcase from "@/components/Showcase/Showcase";
 import WhyPosterly from "@/components/WhyPosterly";
 import ReviewsSection from "@/components/ReviewsSection";
@@ -38,6 +39,7 @@ async function getProducts(): Promise<ProjectDataInterface[]> {
         prod_preview_image,
         hero_visible,
         hero_order,
+        is_premium,
         product_variants (
           variant_id,
           prod_size,
@@ -107,6 +109,7 @@ export default async function Home() {
       <CustomPosterBanner href='/customize'/>
       <FeaturedCategories initialCategories={categories} />
       <TrendingPosters products={products} />
+      <ExclusivePosters products={products} />
       <Showcase />
       {/* <WhyPosterly /> */}
       <ReviewsSection />
