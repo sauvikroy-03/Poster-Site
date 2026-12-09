@@ -2,10 +2,13 @@
 
 import React, { useMemo, useState } from "react";
 import { Heart, Minus, Plus, Truck, ShieldCheck, Loader2 } from "lucide-react";
-import { toast } from "@/components/ui/toast";
 import ProjectDataInterface from "@/types/ItemDetails";
-import { playMechanicalClick, playStampSound } from "@/lib/sounds";
-import { notifyCartUpdated } from "@/lib/cart-events";
+import { playMechanicalClick } from "@/lib/sounds";
+import {
+  addVariantToCart,
+  getSizeOptions,
+  isVariantInStock,
+} from "@/lib/cart-actions";
 import Stars from "@/components/Utility/Stars";
 import { useWishlist } from "@/components/Wishlist/WishlistProvider";
 
@@ -38,20 +41,10 @@ export default function AddToCartForm({
 }: ProductCardProps) {
   const { prod_id, prod_name, prod_category, product_variants, prod_description } = product;
 
-  const sizeOptions = useMemo(() => {
-    const bySize = new Map<string, ProjectDataInterface["product_variants"][number]>();
-
-    for (const v of product_variants) {
-      const existing = bySize.get(v.prod_size);
-      if (!existing || Number(v.prod_price) < Number(existing.prod_price)) {
-        bySize.set(v.prod_size, v);
-      }
-    }
-
-    return Array.from(bySize.values()).sort(
-      (a, b) => Number(a.prod_price) - Number(b.prod_price)
-    );
-  }, [product_variants]);
+  const sizeOptions = useMemo(
+    () => getSizeOptions(product_variants),
+    [product_variants]
+  );
 
   const [selectedVariantId, setSelectedVariantId] = useState(
     sizeOptions[0]?.variant_id
@@ -86,47 +79,16 @@ export default function AddToCartForm({
   };
 
   const handleAddToCart = async () => {
-    if (!selectedVariant || isAddingToCart) return;
+    if (!selectedVariant || !isVariantInStock(selectedVariant) || isAddingToCart) return;
 
-    // 1. Play tactile mechanical click on press
     playMechanicalClick();
-
     setIsAddingToCart(true);
     try {
-      const res = await fetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prod_id,
-          variant_id: selectedVariant.variant_id,
-          quantity,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        toast.add({
-          type: "warning",
-          title: "Please Sign in",
-          description: "You need to be signed in to add items to your cart.",
-        });
-        return;
-      }
-
-      // 2. Play archival rubber stamp thump when confirmed
-      playStampSound();
-      notifyCartUpdated();
-      toast.add({
-        type: "success",
-        title: "Item added to cart",
-        description: `${prod_name} · ${selectedVariant.prod_size} · Qty ${quantity}`,
-      });
-    } catch {
-      toast.add({
-        type: "error",
-        title: "Something went wrong",
-        description: "Please try again.",
+      await addVariantToCart({
+        prodId: prod_id,
+        prodName: prod_name,
+        variant: selectedVariant,
+        quantity,
       });
     } finally {
       setIsAddingToCart(false);
