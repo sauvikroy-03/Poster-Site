@@ -8,7 +8,7 @@ interface ExclusivePostersProps {
   products?: ProjectDataInterface[];
 }
 
-// Drop mobile stagger (< sm) for a clean 2-col grid; stagger columns on tablet (sm:/md:) and desktop (lg:)
+// Clean 2-col grid on mobile (< sm); symmetrical column stagger on tablet (sm:/md:) and desktop (lg:)
 const COLUMN_OFFSETS = [
   "mt-0",
   "mt-0 sm:mt-8 lg:mt-12",
@@ -16,19 +16,10 @@ const COLUMN_OFFSETS = [
   "mt-0 sm:mt-8 lg:mt-12",
 ] as const;
 
-const SLOT_SCALES = [
-  "w-full sm:max-w-[90%] sm:mr-auto",
-  "w-full",
-  "w-full sm:max-w-[84%] sm:ml-auto",
-  "w-full sm:max-w-[94%] sm:mx-auto",
-  "w-full sm:max-w-[86%] sm:ml-auto",
-  "w-full sm:max-w-[92%] sm:mr-auto",
-] as const;
-
 const SMALL_SET_FRAMES = [
-  "w-[47%] sm:w-[44%] max-w-[260px] mt-0",
-  "w-[47%] sm:w-[48%] max-w-[320px] mt-0 sm:mt-8 lg:mt-12",
-  "w-[47%] sm:w-[42%] max-w-[245px] mt-0",
+  "w-[47%] sm:w-[250px] lg:w-[280px] mt-0",
+  "w-[47%] sm:w-[250px] lg:w-[280px] mt-0 sm:mt-8 lg:mt-12",
+  "w-[47%] sm:w-[250px] lg:w-[280px] mt-0",
 ] as const;
 
 export default async function ExclusivePosters({
@@ -39,15 +30,10 @@ export default async function ExclusivePosters({
 
   const ratings = await getProductRatings(exclusive.map((p) => p.prod_id));
 
-  // Distribute into 4 salon columns when 4+ exclusive posters exist
-  const columns: Array<Array<{ product: ProjectDataInterface; slotIndex: number }>> = [
-    [],
-    [],
-    [],
-    [],
-  ];
+  // Distribute into 4 vertically aligned salon columns when 4+ exclusive posters exist
+  const columns: ProjectDataInterface[][] = [[], [], [], []];
   exclusive.forEach((product, idx) => {
-    columns[idx % 4].push({ product, slotIndex: idx });
+    columns[idx % 4].push(product);
   });
 
   return (
@@ -109,11 +95,8 @@ export default async function ExclusivePosters({
                 key={colIdx}
                 className={`flex flex-col gap-3 sm:gap-6 lg:gap-8 ${COLUMN_OFFSETS[colIdx]}`}
               >
-                {col.map(({ product, slotIndex }) => (
-                  <div
-                    key={product.prod_id}
-                    className={SLOT_SCALES[(slotIndex + colIdx) % SLOT_SCALES.length]}
-                  >
+                {col.map((product) => (
+                  <div key={product.prod_id} className="w-full">
                     <ProductCard
                       product={product}
                       avgRating={ratings[product.prod_id]?.avgRating}
