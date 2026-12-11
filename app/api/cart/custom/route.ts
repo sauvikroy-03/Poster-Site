@@ -10,9 +10,9 @@ import {
   type CustomFit,
   type CustomOrientation,
   type CustomPosterConfig,
-  type CustomSizeId,
   type CustomSource,
 } from "@/lib/custom-poster";
+import { getCustomPosterTiers } from "@/lib/custom-poster-db";
 import {
   deleteR2Keys,
   getR2Config,
@@ -25,11 +25,6 @@ export const runtime = "nodejs";
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_QUANTITY = 99;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
-const SIZE_LABELS: Record<CustomSizeId, string> = {
-  a5: "A5",
-  a4: "A4",
-  a3: "A3",
-};
 
 function fail(message: string, status: number) {
   return NextResponse.json({ success: false, message }, { status });
@@ -116,16 +111,33 @@ export async function POST(req: NextRequest) {
       return fail("Invalid poster configuration.", 400);
     }
 
-    const sizeId = parsed.size_id;
-    if (sizeId !== "a5" && sizeId !== "a4" && sizeId !== "a3") {
+    const rawSizeId =
+      typeof parsed.size_id === "string" ? parsed.size_id.trim().toLowerCase() : "";
+    if (!rawSizeId) {
       return fail("Invalid poster size.", 400);
+    }
+
+    const activeSizes = await getCustomPosterTiers();
+    const matchedSize = activeSizes.find(
+      (s) => s.size_id.trim().toLowerCase() === rawSizeId
+    );
+    if (!matchedSize) {
+      return fail("Selected poster size is not available.", 400);
     }
 
     const orientation: CustomOrientation =
       parsed.orientation === "horizontal" ? "horizontal" : "vertical";
     const split = Boolean(parsed.split);
-    if (split && sizeId === "a5") {
-      return fail("A5 posters cannot be split into panels.", 400);
+    if (
+      split &&
+      (!matchedSize.split_ok ||
+        matchedSize.split_price === null ||
+        Number(matchedSize.split_price) <= 0)
+    ) {
+      return fail(`${matchedSize.label} posters cannot be split into panels.`, 400);
+    }
+    if (!split && Number(matchedSize.single_price) <= 0) {
+      return fail(`${matchedSize.label} pricing is currently unavailable.`, 400);
     }
 
     const fit = parseFit(parsed.fit);
@@ -225,8 +237,8 @@ export async function POST(req: NextRequest) {
 
     const customConfig: CustomPosterConfig = {
       type: "custom_poster",
-      size_id: sizeId,
-      size_label: SIZE_LABELS[sizeId],
+      size_id: matchedSize.size_id,
+      size_label: matchedSize.label,
       orientation,
       split,
       split_pieces: split ? SPLIT_PIECES : 1,

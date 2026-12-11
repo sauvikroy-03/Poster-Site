@@ -1,7 +1,7 @@
 import type { Json } from "@/types/supabase";
 
 export type CustomOrientation = "vertical" | "horizontal";
-export type CustomSizeId = "a5" | "a4" | "a3";
+export type CustomSizeId = string;
 export type CustomSource = "upload" | "pinterest";
 
 export interface CustomFit {
@@ -30,29 +30,65 @@ export interface CustomPosterConfig {
   original_height: number;
 }
 
-/**
- * Canonical custom poster pricing (in INR).
- * Both the Customize Studio UI and server-side checkout/coupon routes read from here.
- * Update these values whenever you want to change custom poster prices.
- */
-export const CUSTOM_POSTER_PRICES: Record<
-  CustomSizeId,
-  { single: number; split: number }
-> = {
-  a5: { single: 1, split: 1 },
-  a4: { single: 1, split: 1 },
-  a3: { single: 1, split: 1 },
-};
+export interface CustomPosterTier {
+  id?: string;
+  size_id: string;
+  label: string;
+  width_mm: number;
+  height_mm: number;
+  single_price: number;
+  split_ok: boolean;
+  split_price: number | null;
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface CustomPosterPriceTier {
+  single: number;
+  split: number | null;
+  split_ok: boolean;
+}
+
+export type CustomPosterPriceMap = Record<string, CustomPosterPriceTier>;
 
 export const DEFAULT_CUSTOM_MATERIAL = "300 GSM Matte Paper";
+
+export function buildCustomPosterPriceMap(
+  tiers: readonly CustomPosterTier[]
+): CustomPosterPriceMap {
+  const map: CustomPosterPriceMap = {};
+  for (const t of tiers) {
+    const key = t.size_id.trim().toLowerCase();
+    if (!key) continue;
+    map[key] = {
+      single: Number(t.single_price) || 0,
+      split: t.split_price !== null && t.split_price !== undefined ? Number(t.split_price) : null,
+      split_ok: Boolean(t.split_ok),
+    };
+  }
+  return map;
+}
 
 export function getCustomPosterPrice(params: {
   sizeId: CustomSizeId;
   split: boolean;
   material?: string | null;
+  priceMap?: CustomPosterPriceMap | null;
 }): number {
-  const tier = CUSTOM_POSTER_PRICES[params.sizeId] ?? CUSTOM_POSTER_PRICES.a4;
-  return params.split ? tier.split : tier.single;
+  const key = params.sizeId?.trim().toLowerCase();
+  if (!key || !params.priceMap) return 0;
+
+  const tier = params.priceMap[key];
+  if (!tier) return 0;
+
+  if (params.split) {
+    if (!tier.split_ok || tier.split === null || !Number.isFinite(tier.split)) {
+      return 0;
+    }
+    return Number(tier.split) || 0;
+  }
+
+  return Number(tier.single) || 0;
 }
 
 export function formatCustomPosterName(cfg: CustomPosterConfig): string {
@@ -73,7 +109,8 @@ export function isCustomPosterConfig(val: unknown): val is CustomPosterConfig {
   const obj = val as Record<string, unknown>;
   return (
     obj.type === "custom_poster" &&
-    (obj.size_id === "a5" || obj.size_id === "a4" || obj.size_id === "a3") &&
+    typeof obj.size_id === "string" &&
+    obj.size_id.trim().length > 0 &&
     (obj.orientation === "vertical" || obj.orientation === "horizontal") &&
     typeof obj.split === "boolean" &&
     typeof obj.material === "string" &&

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isCustomPosterConfig } from "@/lib/custom-poster";
+import { getCustomPosterPriceMap } from "@/lib/custom-poster-db";
 import {
   deleteR2Keys,
   getR2Config,
@@ -57,34 +58,37 @@ export async function GET() {
       );
     }
 
-    const { data, error } = await supabase
-      .from("cart_items")
-      .select(`
-        cart_id,
-        quantity,
-        created_at,
-        updated_at,
-        custom_config,
-        products (
-          prod_id,
-          prod_name,
-          prod_slug,
-          prod_category,
-          prod_images,
-          prod_preview_image
-        ),
-        product_variants (
-          variant_id,
-          prod_size,
-          prod_material,
-          prod_price,
-          compare_at_price,
-          sku,
-          is_in_stock
-        )
-      `)
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+    const [{ data, error }, customPrices] = await Promise.all([
+      supabase
+        .from("cart_items")
+        .select(`
+          cart_id,
+          quantity,
+          created_at,
+          updated_at,
+          custom_config,
+          products (
+            prod_id,
+            prod_name,
+            prod_slug,
+            prod_category,
+            prod_images,
+            prod_preview_image
+          ),
+          product_variants (
+            variant_id,
+            prod_size,
+            prod_material,
+            prod_price,
+            compare_at_price,
+            sku,
+            is_in_stock
+          )
+        `)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      getCustomPosterPriceMap({ includeInactive: true }),
+    ]);
 
     if (error) {
       console.error("❌ Cart Fetch Error:", error.message);
@@ -95,7 +99,7 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { success: true, items: data ?? [] },
+      { success: true, items: data ?? [], customPrices },
       { status: 200 }
     );
   } catch (err: unknown) {

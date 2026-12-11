@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import CustomizeStudio from "@/components/Customize/CustomizeStudio";
+import { getCustomPosterTiers } from "@/lib/custom-poster-db";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Customize your poster | Posterly",
   description: "Upload a photo or grab a Pinterest pin and turn it into a poster.",
 };
 
-export default function CustomizePage() {
+export default async function CustomizePage() {
+  const initialTiers = await getCustomPosterTiers();
+
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
       <div className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 sm:py-16">
@@ -30,7 +35,7 @@ export default function CustomizePage() {
           Pinterest. We keep the detail, you make the statement.
         </p>
 
-        <CustomizeStudio />
+        <CustomizeStudio initialTiers={initialTiers} />
       </div>
     </div>
   );

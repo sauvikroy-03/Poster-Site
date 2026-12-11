@@ -1,3 +1,5 @@
+import type { CustomPosterTier } from "@/lib/custom-poster";
+
 export type Orientation = "vertical" | "horizontal";
 export type Source = "upload" | "pinterest";
 
@@ -66,11 +68,14 @@ export interface SizeDef {
   splitOk: boolean;
 }
 
-export const SIZES: SizeDef[] = [
-  { id: "a5", label: "A5", mm: [148, 210], splitOk: false },
-  { id: "a4", label: "A4", mm: [210, 297], splitOk: true },
-  { id: "a3", label: "A3", mm: [297, 420], splitOk: true },
-];
+export function toSizeDef(tier: CustomPosterTier): SizeDef {
+  return {
+    id: tier.size_id,
+    label: tier.label,
+    mm: [tier.width_mm, tier.height_mm],
+    splitOk: Boolean(tier.split_ok),
+  };
+}
 
 /**
  * One panel of a split print, in mm.

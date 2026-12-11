@@ -4,11 +4,10 @@ import React from "react";
 import Image from "next/image";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getCustomPosterPrice, type CustomSizeId } from "@/lib/custom-poster";
+import type { CustomSizeId } from "@/lib/custom-poster";
 import DummyArt from "./DummyArt";
 import FitFrame, { FrameShell } from "./FitFrame";
 import {
-  SIZES,
   WALL,
   posterRatio,
   printMm,
@@ -28,8 +27,8 @@ interface WallPreviewProps {
   split: SplitGuide | null;
   image: PickedImage | null;
   fit: Fit;
+  sizes: SizeDef[];
   size: SizeDef;
-  selectedMaterial: string;
   onSelectSize: (sizeId: CustomSizeId) => void;
   onAdjust: () => void;
   onReplace: () => void;
@@ -44,8 +43,8 @@ export default function WallPreview({
   split,
   image,
   fit,
+  sizes,
   size,
-  selectedMaterial,
   onSelectSize,
   onAdjust,
   onReplace,
@@ -116,15 +115,10 @@ export default function WallPreview({
           aria-label="Poster size"
           className="absolute left-3 top-3 z-20 hidden flex-col items-stretch gap-1.5 md:flex lg:left-4 lg:top-4 lg:gap-2"
         >
-          {SIZES.map((s) => {
+          {sizes.map((s) => {
             const disabled = splitOn && !s.splitOk;
             const selected = s.id === size.id;
             const [w, h] = printMm(orientation.id, s, splitOn);
-            const sPrice = getCustomPosterPrice({
-              sizeId: s.id as CustomSizeId,
-              split: splitOn,
-              material: selectedMaterial,
-            });
 
             return (
               <button
@@ -142,16 +136,9 @@ export default function WallPreview({
                     : "bg-card/95 backdrop-blur-xs enabled:hover:-translate-y-0.5 enabled:hover:bg-muted"
                 )}
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-black uppercase leading-none tracking-tight text-foreground lg:text-base">
-                    {s.label}
-                  </span>
-                  {!disabled && (
-                    <span className="font-mono text-[10px] font-black text-foreground lg:text-[11px]">
-                      ₹{sPrice.toLocaleString("en-IN")}
-                    </span>
-                  )}
-                </div>
+                <span className="text-sm font-black uppercase leading-none tracking-tight text-foreground lg:text-base">
+                  {s.label}
+                </span>
                 <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-foreground/75">
                   {disabled ? "No split" : `${w}×${h} mm`}
                 </span>

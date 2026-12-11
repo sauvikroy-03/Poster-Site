@@ -108,8 +108,9 @@ export default async function Home() {
       <Hero initialProducts={products} />
       <CustomPosterBanner href='/customize'/>
       <FeaturedCategories initialCategories={categories} />
-      <TrendingPosters products={products} />
       <ExclusivePosters products={products} />
+      <TrendingPosters products={products} />
+      
       <Showcase />
       {/* <WhyPosterly /> */}
       <ReviewsSection />

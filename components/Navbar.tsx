@@ -17,6 +17,7 @@ import SearchModal from "@/components/Search/SearchModal";
 import AccountMenu from "@/components/Profile/AccountMenu";
 import CartDrawer from "@/components/Cart/CartDrawer";
 import type { CartItemData } from "@/components/Cart/Item";
+import type { CustomPosterPriceMap } from "@/lib/custom-poster";
 import { createClient } from "@/lib/client";
 import { CART_UPDATED_EVENT } from "@/lib/cart-events";
 import type { User } from "@supabase/supabase-js";
@@ -46,6 +47,7 @@ export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItemData[]>([]);
+  const [customPrices, setCustomPrices] = useState<CustomPosterPriceMap>({});
   const [isCartLoading, setIsCartLoading] = useState(false);
   const [drawerSession, setDrawerSession] = useState(0);
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -72,6 +74,9 @@ export default function Navbar() {
       const data = await res.json();
       if (data.success && Array.isArray(data.items)) {
         setCartItems(data.items as CartItemData[]);
+        if (data.customPrices && typeof data.customPrices === "object") {
+          setCustomPrices(data.customPrices as CustomPosterPriceMap);
+        }
       }
     } catch {
       // Keep existing cart count on transient network error
@@ -324,6 +329,7 @@ export default function Navbar() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         items={cartItems}
+        customPrices={customPrices}
         isLoading={isCartLoading}
         sessionKey={drawerSession}
       />

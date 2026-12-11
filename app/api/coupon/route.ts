@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getAvailableCoupons, validateCoupon } from "@/lib/coupons";
 import { getCustomPosterPrice, isCustomPosterConfig } from "@/lib/custom-poster";
+import { getCustomPosterPriceMap } from "@/lib/custom-poster-db";
 
 const MAX_QUANTITY = 99;
 
@@ -73,16 +74,24 @@ export async function POST(request: NextRequest) {
     if (cartError) return fail("Could not read your cart.", 400);
     if (!rows || rows.length === 0) return fail("Your cart is empty.", 400);
 
-    const subtotal = (rows as unknown as {
+    const typedRows = rows as unknown as {
       quantity: number;
       custom_config: unknown;
       product_variants: { prod_price: number | string } | null;
-    }[]).reduce((sum, r) => {
+    }[];
+
+    const hasCustomItem = typedRows.some((r) => isCustomPosterConfig(r.custom_config));
+    const customPriceMap = hasCustomItem
+      ? await getCustomPosterPriceMap({ includeInactive: true })
+      : {};
+
+    const subtotal = typedRows.reduce((sum, r) => {
       const unitPrice = isCustomPosterConfig(r.custom_config)
         ? getCustomPosterPrice({
             sizeId: r.custom_config.size_id,
             split: r.custom_config.split,
             material: r.custom_config.material,
+            priceMap: customPriceMap,
           })
         : Number(r.product_variants?.prod_price ?? 0);
       return sum + unitPrice * Math.min(r.quantity, MAX_QUANTITY);

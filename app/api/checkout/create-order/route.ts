@@ -14,6 +14,7 @@ import {
   toCustomConfigJson,
   type CustomPosterConfig,
 } from "@/lib/custom-poster";
+import { getCustomPosterPriceMap } from "@/lib/custom-poster-db";
 
 const MAX_QUANTITY = 99;
 
@@ -137,17 +138,37 @@ export async function POST(request: NextRequest) {
       return fail(`"${outOfStock.products?.prod_name ?? "An item"}" is currently out of stock.`, 400);
     }
 
+    const hasCustomItem = rows.some((item) => isCustomPosterConfig(item.custom_config));
+    const customPriceMap = hasCustomItem
+      ? await getCustomPosterPriceMap({ includeInactive: true })
+      : {};
+
     const subtotal = rows.reduce((sum, item) => {
       const price = isCustomPosterConfig(item.custom_config)
         ? getCustomPosterPrice({
             sizeId: item.custom_config.size_id,
             split: item.custom_config.split,
             material: item.custom_config.material,
+            priceMap: customPriceMap,
           })
         : Number(item.product_variants?.prod_price ?? 0);
       const qty = Math.min(item.quantity, MAX_QUANTITY);
       return sum + price * qty;
     }, 0);
+
+    const invalidCustomItem = rows.find((item) => {
+      if (!isCustomPosterConfig(item.custom_config)) return false;
+      const p = getCustomPosterPrice({
+        sizeId: item.custom_config.size_id,
+        split: item.custom_config.split,
+        material: item.custom_config.material,
+        priceMap: customPriceMap,
+      });
+      return p <= 0;
+    });
+    if (invalidCustomItem) {
+      return fail("Custom poster pricing is unavailable for one or more items in your cart.", 400);
+    }
 
     if (subtotal <= 0) return fail("Invalid cart total.", 400);
 
@@ -232,6 +253,7 @@ export async function POST(request: NextRequest) {
           sizeId: custom.size_id,
           split: custom.split,
           material: custom.material,
+          priceMap: customPriceMap,
         });
         return {
           order_id: order.order_id,

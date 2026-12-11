@@ -37,7 +37,7 @@ export interface CartItemData {
 }
 
 export default function Item({ item }: { item: CartItemData }) {
-  const { updateQuantity, removeItem } = useCart();
+  const { updateQuantity, removeItem, customPrices } = useCart();
   const { quantity, products, product_variants } = item;
   const custom = isCustomPosterConfig(item.custom_config) ? item.custom_config : null;
 
@@ -56,6 +56,7 @@ export default function Item({ item }: { item: CartItemData }) {
         sizeId: custom.size_id,
         split: custom.split,
         material: custom.material,
+        priceMap: customPrices,
       })
     : Number(product_variants?.prod_price ?? 0);
 

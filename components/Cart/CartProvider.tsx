@@ -16,7 +16,13 @@ import {
   checkCouponForSubtotal,
   type CouponInfo,
 } from "@/lib/coupons-shared";
-import { getCustomPosterPrice, isCustomPosterConfig } from "@/lib/custom-poster";
+import {
+  buildCustomPosterPriceMap,
+  getCustomPosterPrice,
+  isCustomPosterConfig,
+  type CustomPosterPriceMap,
+  type CustomPosterTier,
+} from "@/lib/custom-poster";
 import { notifyCartUpdated } from "@/lib/cart-events";
 
 const DEBOUNCE_MS = 200;
@@ -45,6 +51,7 @@ type CartContextValue = {
   couponWarning: string | null;
   availableCoupons: CouponInfo[];
   couponsLoading: boolean;
+  customPrices: CustomPosterPriceMap;
   applyCoupon: (code: string) => Promise<{ ok: boolean; message: string }>;
   removeCoupon: () => void;
 };
@@ -60,13 +67,18 @@ export function useCart() {
 export function CartProvider({
   initialItems,
   initialAvailableCoupons,
+  initialCustomPrices,
   children,
 }: {
   initialItems: CartItemData[];
   initialAvailableCoupons?: CouponInfo[];
+  initialCustomPrices?: CustomPosterPriceMap;
   children: React.ReactNode;
 }) {
   const [items, setItems] = useState(initialItems);
+  const [customPrices, setCustomPrices] = useState<CustomPosterPriceMap>(
+    initialCustomPrices ?? {}
+  );
   const [coupon, setCoupon] = useState<CouponInfo | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<CouponInfo[]>(
     initialAvailableCoupons ?? []
@@ -256,6 +268,30 @@ export function CartProvider({
     return () => controller.abort();
   }, [initialAvailableCoupons, initialItems.length]);
 
+  // Fallback load of custom poster prices if omitted on mount when custom items exist
+  useEffect(() => {
+    if (
+      initialCustomPrices !== undefined ||
+      !initialItems.some((i) => isCustomPosterConfig(i.custom_config))
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch("/api/custom-posters", { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!controller.signal.aborted && data?.success && Array.isArray(data.sizes)) {
+          setCustomPrices(buildCustomPosterPriceMap(data.sizes as CustomPosterTier[]));
+        }
+      })
+      .catch(() => {
+        // ignore abort or transient fetch error
+      });
+
+    return () => controller.abort();
+  }, [initialCustomPrices, initialItems]);
+
   const applyCoupon = useCallback(
     async (code: string) => {
       // make sure the server sees the same quantities as the screen
@@ -299,6 +335,7 @@ export function CartProvider({
             sizeId: i.custom_config.size_id,
             split: i.custom_config.split,
             material: i.custom_config.material,
+            priceMap: customPrices,
           })
         : Number(i.product_variants?.prod_price ?? 0);
       return sum + unitPrice * i.quantity;
@@ -321,12 +358,14 @@ export function CartProvider({
       couponWarning: check && !check.valid ? check.reason ?? null : null,
       availableCoupons,
       couponsLoading,
+      customPrices,
       total: subtotal - discount + delivery,
       applyCoupon,
       removeCoupon,
     };
   }, [
     items,
+    customPrices,
     coupon,
     availableCoupons,
     couponsLoading,

@@ -11,6 +11,7 @@ import CheckoutButton from "@/components/Cart/CheckoutButton";
 import CouponSection from "@/components/Cart/CouponSection";
 import { CartProvider, useCart } from "@/components/Cart/CartProvider";
 import { DELIVERY_CHARGE } from "@/lib/coupons-shared";
+import type { CustomPosterPriceMap } from "@/lib/custom-poster";
 import { playMechanicalClick } from "@/lib/sounds";
 
 const FOCUS =
@@ -20,6 +21,7 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItemData[];
+  customPrices?: CustomPosterPriceMap;
   isLoading: boolean;
   sessionKey: number;
 }
@@ -131,6 +133,7 @@ export default function CartDrawer({
   isOpen,
   onClose,
   items,
+  customPrices,
   isLoading,
   sessionKey,
 }: CartDrawerProps) {
@@ -234,7 +237,11 @@ export default function CartDrawer({
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <CartProvider key={sessionKey} initialItems={items}>
+              <CartProvider
+                key={sessionKey}
+                initialItems={items}
+                initialCustomPrices={customPrices}
+              >
                 <CartDrawerContent onClose={onClose} />
               </CartProvider>
             )}

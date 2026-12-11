@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,8 +10,10 @@ import { createClient } from "@/lib/client";
 import { notifyCartUpdated } from "@/lib/cart-events";
 import { playMechanicalClick, playStampSound } from "@/lib/sounds";
 import {
+  buildCustomPosterPriceMap,
   DEFAULT_CUSTOM_MATERIAL,
   getCustomPosterPrice,
+  type CustomPosterTier,
   type CustomSizeId,
 } from "@/lib/custom-poster";
 import FormatCard from "./FormatCard";
@@ -21,7 +23,6 @@ import WallPreview from "./WallPreview";
 import {
   DEFAULT_FIT,
   ORIENTATIONS,
-  SIZES,
   SPLIT_PIECES,
   clampFit,
   initialFit,
@@ -31,6 +32,7 @@ import {
   printQuality,
   renderPosterPreview,
   splitGuide,
+  toSizeDef,
   type Fit,
   type Orientation,
   type PickedImage,
@@ -66,10 +68,21 @@ function StepHeader({ step, title }: { step: string; title: React.ReactNode }) {
   );
 }
 
-export default function CustomizeStudio() {
+function pickDefaultSizeId(tiers: CustomPosterTier[], isSplit = false): string {
+  const candidates = isSplit ? tiers.filter((t) => t.split_ok) : tiers;
+  const preferred = candidates.find((t) => t.size_id.toLowerCase() === "a4");
+  return preferred?.size_id ?? candidates[0]?.size_id ?? tiers[0]?.size_id ?? "";
+}
+
+export default function CustomizeStudio({
+  initialTiers,
+}: {
+  initialTiers: CustomPosterTier[];
+}) {
+  const [tiers, setTiers] = useState<CustomPosterTier[]>(initialTiers);
   const [orientationId, setOrientationId] = useState<Orientation>("vertical");
   const [split, setSplit] = useState(false);
-  const [sizeId, setSizeId] = useState<CustomSizeId>("a4");
+  const [sizeId, setSizeId] = useState<CustomSizeId>(() => pickDefaultSizeId(initialTiers));
   const [materials, setMaterials] = useState<MaterialOption[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<string>(DEFAULT_CUSTOM_MATERIAL);
   const [quantity, setQuantity] = useState(1);
@@ -88,6 +101,28 @@ export default function CustomizeStudio() {
     imageRef.current = image;
   }, [image]);
   const previewRef = useRef<HTMLElement>(null);
+
+  // Refresh custom poster sizes & prices from backend on mount
+  useEffect(() => {
+    let active = true;
+    fetch("/api/custom-posters", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.success || !Array.isArray(data.sizes)) return;
+        const list = data.sizes as CustomPosterTier[];
+        setTiers(list);
+        setSizeId((prev) => {
+          if (list.some((t) => t.size_id === prev)) return prev;
+          return pickDefaultSizeId(list);
+        });
+      })
+      .catch(() => {
+        // Keep SSR-loaded tiers on transient failure
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load paper materials from DB
   useEffect(() => {
@@ -125,8 +160,10 @@ export default function CustomizeStudio() {
     });
   }, [scrollTick]);
 
+  const sizes = useMemo(() => tiers.map(toSizeDef), [tiers]);
+  const priceMap = useMemo(() => buildCustomPosterPriceMap(tiers), [tiers]);
   const orientation = ORIENTATIONS.find((o) => o.id === orientationId) ?? ORIENTATIONS[0];
-  const size = SIZES.find((s) => s.id === sizeId) ?? SIZES[1];
+  const size = sizes.find((s) => s.id === sizeId) ?? sizes[0] ?? null;
   const guide = split ? splitGuide(orientation.id) : null;
   const frameRatio = posterRatio(orientationId, split);
   const fitKey: FitKey = `${orientationId}:${split ? "split" : "single"}`;
@@ -134,13 +171,16 @@ export default function CustomizeStudio() {
   const rawFit =
     fits[fitKey] ?? (image ? initialFit(image, frameRatio) : DEFAULT_FIT);
   const fit = image ? clampFit(rawFit, image, frameRatio) : rawFit;
-  const quality = image ? printQuality(image, fit, orientation, size, split) : null;
+  const quality = image && size ? printQuality(image, fit, orientation, size, split) : null;
 
-  const unitPrice = getCustomPosterPrice({
-    sizeId,
-    split,
-    material: selectedMaterial,
-  });
+  const unitPrice = size
+    ? getCustomPosterPrice({
+        sizeId: size.id,
+        split,
+        material: selectedMaterial,
+        priceMap,
+      })
+    : 0;
   const totalPrice = unitPrice * quantity;
 
   const changeOrientation = (id: Orientation) => {
@@ -151,8 +191,11 @@ export default function CustomizeStudio() {
   const changeSplit = (on: boolean) => {
     setSplit(on);
     setAddedToCart(false);
-    // A5 is too small to split, so move to A4 if it was selected
-    if (on && !size.splitOk) setSizeId("a4");
+    // Switch to a split-eligible size if current size cannot be split
+    if (on && size && !size.splitOk) {
+      const nextSplitSize = sizes.find((s) => s.splitOk);
+      if (nextSplitSize) setSizeId(nextSplitSize.id);
+    }
     // Ensure Fill is automatically applied whenever split poster is toggled on
     if (on && image) {
       const splitRatio = posterRatio(orientationId, true);
@@ -228,7 +271,7 @@ export default function CustomizeStudio() {
       formData.append(
         "config",
         JSON.stringify({
-          size_id: sizeId,
+          size_id: size?.id ?? sizeId,
           orientation: orientationId,
           split,
           material: selectedMaterial,
@@ -269,7 +312,7 @@ export default function CustomizeStudio() {
       toast.add({
         type: "success",
         title: "Custom poster added to cart",
-        description: `${size.label} · ${selectedMaterial} · Qty ${quantity}`,
+        description: `${size?.label ?? sizeId.toUpperCase()} · ${selectedMaterial} · Qty ${quantity}`,
       });
     } catch {
       toast.add({
@@ -283,13 +326,13 @@ export default function CustomizeStudio() {
   };
 
   const handleAddClick = () => {
-    if (!image || isAdding) return;
+    if (!image || isAdding || !size || unitPrice <= 0 || (split && !size.splitOk)) return;
     playMechanicalClick();
     void submitAddToCart();
   };
 
-  const [pw, ph] = panelMm(orientation.id, size);
-  const [tw, th] = printMm(orientation.id, size, split);
+  const [pw, ph] = size ? panelMm(orientation.id, size) : [0, 0];
+  const [tw, th] = size ? printMm(orientation.id, size, split) : [0, 0];
 
   return (
     <div className="mt-12 flex flex-col gap-8">
@@ -338,21 +381,27 @@ export default function CustomizeStudio() {
       >
         <StepHeader step="02" title="On your wall." />
         <div className="pt-5">
-          <WallPreview
-            orientation={orientation}
-            split={guide}
-            image={image}
-            fit={fit}
-            size={size}
-            selectedMaterial={selectedMaterial}
-            onSelectSize={(nextSizeId) => {
-              setSizeId(nextSizeId);
-              setAddedToCart(false);
-            }}
-            onAdjust={() => openModal("fit")}
-            onReplace={() => openModal("source")}
-            onRemove={handleRemove}
-          />
+          {size ? (
+            <WallPreview
+              orientation={orientation}
+              split={guide}
+              image={image}
+              fit={fit}
+              sizes={sizes}
+              size={size}
+              onSelectSize={(nextSizeId) => {
+                setSizeId(nextSizeId);
+                setAddedToCart(false);
+              }}
+              onAdjust={() => openModal("fit")}
+              onReplace={() => openModal("source")}
+              onRemove={handleRemove}
+            />
+          ) : (
+            <div className="border-2 border-dashed border-border bg-muted/40 p-6 text-center font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Custom poster sizes are currently unavailable.
+            </div>
+          )}
         </div>
       </section>
 
@@ -366,15 +415,10 @@ export default function CustomizeStudio() {
             aria-label="Poster size"
             className="grid grid-cols-3 gap-2 pt-5 sm:gap-3"
           >
-            {SIZES.map((s) => {
+            {sizes.map((s) => {
               const disabled = split && !s.splitOk;
-              const selected = s.id === sizeId;
+              const selected = size ? s.id === size.id : false;
               const [w, h] = printMm(orientation.id, s, split);
-              const sPrice = getCustomPosterPrice({
-                sizeId: s.id as CustomSizeId,
-                split,
-                material: selectedMaterial,
-              });
 
               return (
                 <button
@@ -395,16 +439,9 @@ export default function CustomizeStudio() {
                       : "bg-card enabled:hover:-translate-y-0.5 enabled:hover:bg-muted"
                   )}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-black uppercase leading-none tracking-tight text-foreground sm:text-3xl">
-                      {s.label}
-                    </span>
-                    {!disabled && (
-                      <span className="font-mono text-xs font-black text-foreground sm:text-sm">
-                        ₹{sPrice.toLocaleString("en-IN")}
-                      </span>
-                    )}
-                  </div>
+                  <span className="text-2xl font-black uppercase leading-none tracking-tight text-foreground sm:text-3xl">
+                    {s.label}
+                  </span>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-foreground/70 sm:text-[11px] sm:tracking-[0.12em]">
                     {disabled ? "No split" : `${w}×${h} mm`}
                   </span>
@@ -419,7 +456,7 @@ export default function CustomizeStudio() {
             </p>
           )}
 
-          {quality && image && (
+          {quality && image && size && (
             <p className="mt-3 text-sm font-semibold text-muted-foreground">
               {quality.level === "good" &&
                 `At ${size.label} your photo prints sharp (about ${quality.dpi} dpi).`}
@@ -483,14 +520,20 @@ export default function CustomizeStudio() {
         {/* Selected Size Summary */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-border pt-4">
           <span className={labelClass}>Selected Size</span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-black uppercase tracking-tight text-foreground sm:text-lg">
-              {size.label}
-            </span>
+          {size ? (
+            <div className="flex items-baseline gap-2">
+              <span className="text-base font-black uppercase tracking-tight text-foreground sm:text-lg">
+                {size.label}
+              </span>
+              <span className="font-mono text-xs font-bold uppercase text-muted-foreground">
+                ({tw} × {th} mm{split ? ` · ${SPLIT_PIECES} panels` : ""})
+              </span>
+            </div>
+          ) : (
             <span className="font-mono text-xs font-bold uppercase text-muted-foreground">
-              ({tw} × {th} mm{split ? ` · ${SPLIT_PIECES} panels` : ""})
+              Unavailable
             </span>
-          </div>
+          )}
         </div>
 
         {/* Price + Quantity + Add to cart */}
@@ -545,7 +588,7 @@ export default function CustomizeStudio() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled={!image || isAdding}
+              disabled={!image || isAdding || !size || unitPrice <= 0 || (split && !size.splitOk)}
               onClick={handleAddClick}
               className={cn(
                 FOCUS,
@@ -593,7 +636,7 @@ export default function CustomizeStudio() {
       </section>
 
       {/* ================= Photo Modal ================= */}
-      {modal && (
+      {modal && size && (
         <PhotoModal
           key={modal}
           orientation={orientation}

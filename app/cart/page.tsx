@@ -8,15 +8,18 @@ import { CartProvider } from "@/components/Cart/CartProvider";
 import CartShell from "@/components/Cart/CartShell";
 import { getAvailableCoupons } from "@/lib/coupons";
 import type { CouponInfo } from "@/lib/coupons-shared";
+import type { CustomPosterPriceMap } from "@/lib/custom-poster";
+import { getCustomPosterPriceMap } from "@/lib/custom-poster-db";
 
 async function getCartPageData(): Promise<{
   items: CartItemData[];
   availableCoupons: CouponInfo[];
+  customPrices: CustomPosterPriceMap;
 }> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 
-  if (!supabaseUrl || !supabaseAnonKey) return { items: [], availableCoupons: [] };
+  if (!supabaseUrl || !supabaseAnonKey) return { items: [], availableCoupons: [], customPrices: {} };
 
   const cookieStore = await cookies();
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -35,9 +38,9 @@ async function getCartPageData(): Promise<{
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !user) return { items: [], availableCoupons: [] };
+  if (authError || !user) return { items: [], availableCoupons: [], customPrices: {} };
 
-  const [cartRes, availableCoupons] = await Promise.all([
+  const [cartRes, availableCoupons, customPrices] = await Promise.all([
     supabase
       .from("cart_items")
       .select(`
@@ -67,23 +70,29 @@ async function getCartPageData(): Promise<{
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     getAvailableCoupons(user.id),
+    getCustomPosterPriceMap({ includeInactive: true }),
   ]);
 
   if (cartRes.error) {
     console.error("❌ Cart Fetch Error:", cartRes.error.message);
-    return { items: [], availableCoupons };
+    return { items: [], availableCoupons, customPrices };
   }
 
   return {
     items: (cartRes.data as unknown as CartItemData[]) ?? [],
     availableCoupons,
+    customPrices,
   };
 }
 
 async function CartContent() {
-  const { items, availableCoupons } = await getCartPageData();
+  const { items, availableCoupons, customPrices } = await getCartPageData();
   return (
-    <CartProvider initialItems={items} initialAvailableCoupons={availableCoupons}>
+    <CartProvider
+      initialItems={items}
+      initialAvailableCoupons={availableCoupons}
+      initialCustomPrices={customPrices}
+    >
       <CartShell />
     </CartProvider>
   );
