@@ -160,15 +160,15 @@ async function ProductContent({ slug }: { slug: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-12">
-        <div className="w-full md:w-1/2 lg:w-[48%]">
+      <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-10">
+        <div className="w-full md:w-[52%] lg:w-[54%]">
           {productData ? (
             <ProductImage product={productData} />
           ) : (
             <ProductCardSkeleton />
           )}
         </div>
-        <div className="w-full md:w-1/2 lg:w-[52%]">
+        <div className="w-full md:w-[48%] lg:w-[46%]">
           {productData ? (
             <AddToCartForm
               product={productData}
@@ -233,11 +233,11 @@ async function ProductContent({ slug }: { slug: string }) {
 // Immediate skeleton shown while Supabase resolves
 function ProductContentSkeleton() {
   return (
-    <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-12">
-      <div className="w-full md:w-1/2 lg:w-[48%]">
+    <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-10">
+      <div className="w-full md:w-[52%] lg:w-[54%]">
         <ProductCardSkeleton />
       </div>
-      <div className="w-full md:w-1/2 lg:w-[52%] animate-pulse space-y-4">
+      <div className="w-full md:w-[48%] lg:w-[46%] animate-pulse space-y-4">
         <div className="h-9 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800" />
         <div className="h-6 w-1/3 rounded bg-neutral-200 dark:bg-neutral-800" />
         <div className="h-28 w-full rounded bg-neutral-200 dark:bg-neutral-800" />
@@ -251,7 +251,7 @@ export default async function Page({ params }: PageProps) {
   const { slug } = await params;
 
   return (
-    <div className="bg-background sm:px-10 md:px-16 lg:px-20">
+    <div className="bg-background sm:px-8 md:px-12 lg:px-14">
       <Suspense fallback={<ProductContentSkeleton />}>
         <ProductContent slug={slug} />
       </Suspense>
