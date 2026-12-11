@@ -16,8 +16,7 @@ export async function getCustomPosterTiers(options?: {
       .select(
         "id, size_id, label, width_mm, height_mm, single_price, split_ok, split_price, sort_order, is_active"
       )
-      .order("sort_order", { ascending: true })
-      .order("width_mm", { ascending: false });
+      .order("label", { ascending: true });
 
     if (!options?.includeInactive) {
       query = query.eq("is_active", true);
