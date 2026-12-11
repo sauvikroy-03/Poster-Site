@@ -59,7 +59,7 @@ export default function ProductImage({ product }: ProductCardProps) {
               src={images[activeIndex]}
               alt={`${prod_name} - image ${activeIndex + 1}`}
               fill
-              className="object-cover transition-transform duration-500 ease-out group-hover:scale-125"
+              className="object-cover"
               sizes="(max-width: 640px) 160px, (max-width: 768px) 200px, (max-width: 1024px) 240px, 280px"
             />
 

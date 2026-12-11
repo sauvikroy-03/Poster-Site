@@ -29,7 +29,7 @@ export default function FeaturedCard({ category }: categoriesProps) {
             src={thumbnailSrc}
             alt={category_name || "CategoryImage"}
             fill
-            className="object-cover transition-all duration-500 ease-out md:grayscale group-hover:scale-110 group-hover:grayscale-0"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-110"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 280px"
           />
         </div>
