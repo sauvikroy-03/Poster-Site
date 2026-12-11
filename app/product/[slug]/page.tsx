@@ -160,15 +160,15 @@ async function ProductContent({ slug }: { slug: string }) {
 
   return (
     <>
-      <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-12 md:p-8 lg:flex-row">
-        <div className="w-full md:w-1/2 lg:w-2/5">
+      <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-12">
+        <div className="w-full md:w-1/2 lg:w-[48%]">
           {productData ? (
             <ProductImage product={productData} />
           ) : (
             <ProductCardSkeleton />
           )}
         </div>
-        <div className="w-full md:w-1/2 lg:w-3/5">
+        <div className="w-full md:w-1/2 lg:w-[52%]">
           {productData ? (
             <AddToCartForm
               product={productData}
@@ -210,7 +210,7 @@ async function ProductContent({ slug }: { slug: string }) {
             )}
           </div>
 
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 pt-1 sm:gap-5">
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5">
             {relatedProducts.map((item) => (
               <div
                 key={item.prod_id}
@@ -233,11 +233,11 @@ async function ProductContent({ slug }: { slug: string }) {
 // Immediate skeleton shown while Supabase resolves
 function ProductContentSkeleton() {
   return (
-    <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-12 md:p-8 lg:flex-row">
-      <div className="w-full md:w-1/2 lg:w-2/5">
+    <div className="flex flex-col gap-8 p-4 md:flex-row md:gap-10 md:p-8 lg:flex-row lg:gap-12">
+      <div className="w-full md:w-1/2 lg:w-[48%]">
         <ProductCardSkeleton />
       </div>
-      <div className="w-full md:w-1/2 lg:w-3/5 animate-pulse space-y-4">
+      <div className="w-full md:w-1/2 lg:w-[52%] animate-pulse space-y-4">
         <div className="h-9 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800" />
         <div className="h-6 w-1/3 rounded bg-neutral-200 dark:bg-neutral-800" />
         <div className="h-28 w-full rounded bg-neutral-200 dark:bg-neutral-800" />
@@ -251,7 +251,7 @@ export default async function Page({ params }: PageProps) {
   const { slug } = await params;
 
   return (
-    <div className="sm:pl-10 sm:pr-10 md:pl-25 md:pr-25 lg:pl-30 lg:pr-30 bg-background">
+    <div className="bg-background sm:px-10 md:px-16 lg:px-20">
       <Suspense fallback={<ProductContentSkeleton />}>
         <ProductContent slug={slug} />
       </Suspense>

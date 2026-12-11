@@ -49,7 +49,7 @@ export default function ProductImage({ product }: ProductCardProps) {
       {/* Main image */}
       <div className="group relative w-full overflow-hidden border-2 border-border bg-card shadow-[4px_4px_0_0_var(--border)] transition-transform duration-300 ease-out hover:cursor-pointer">
         <div className="p-2 sm:p-3">
-          <div className="relative aspect-[5/6] w-full overflow-hidden border-2 border-border/20 bg-muted">
+          <div className="relative w-full overflow-hidden border-2 border-border/20 bg-muted">
             {/* Bestseller badge */}
             {/* <span className="absolute left-2 top-2 z-10 border-2 border-border bg-background px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-foreground shadow-[1px_1px_0_0_var(--border)] sm:text-[10px]">
               Bestseller
@@ -58,9 +58,11 @@ export default function ProductImage({ product }: ProductCardProps) {
             <Image
               src={images[activeIndex]}
               alt={`${prod_name} - image ${activeIndex + 1}`}
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 160px, (max-width: 768px) 200px, (max-width: 1024px) 240px, 280px"
+              width={1000}
+              height={1414}
+              priority
+              className="block h-auto w-full object-contain"
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 50vw, 560px"
             />
 
             {/* {hasMultipleImages && (
