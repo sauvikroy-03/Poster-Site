@@ -51,7 +51,7 @@
 
 :root {
   /* Canvas: Clean warm archival beige */
-  --background: oklch(0.972 0.008 85);
+  --background: oklch(1 0 0);
   
   /* Ink: High-density carbon black (#121212) */
   --foreground: oklch(0.18 0 0);

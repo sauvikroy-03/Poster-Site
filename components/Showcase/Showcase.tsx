@@ -7,7 +7,7 @@ const FOCUS =
 
 export default function Showcase() {
   return (
-    <section className="w-full border-b-2 border-border bg-card">
+    <section className="w-full border-b-2 border-border bg-accent">
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 items-center gap-10 px-6 py-16 sm:px-12 lg:grid-cols-12 lg:gap-14 lg:py-20">
         {/* Left copy + CTA */}
         <div className="flex flex-col items-start lg:col-span-5">
