@@ -221,7 +221,7 @@ export default function AddToCartForm({
           {isAddingToCart ? (
             <Loader2 size={18} className="animate-spin" />
           ) : (
-            `Add to cart · ₹${(price * quantity).toLocaleString("en-IN")}`
+            `Add to cart `
           )}
         </button>
 
