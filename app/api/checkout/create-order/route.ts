@@ -4,8 +4,9 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { createRazorpayOrder, getRazorpayKeyId } from "@/lib/razorpay";
-import { DELIVERY_CHARGE, type CouponInfo } from "@/lib/coupons-shared";
+import { calculateDeliveryCharge, type CouponInfo } from "@/lib/coupons-shared";
 import { validateCoupon } from "@/lib/coupons";
+import { getDeliverySettings } from "@/lib/store-settings";
 import {
   formatCustomPosterName,
   getCustomPosterPrice,
@@ -172,21 +173,23 @@ export async function POST(request: NextRequest) {
 
     if (subtotal <= 0) return fail("Invalid cart total.", 400);
 
+    const [deliverySettings, couponResult] = await Promise.all([
+      getDeliverySettings(),
+      couponCode
+        ? validateCoupon({ code: couponCode, userId: user.id, subtotal })
+        : Promise.resolve(null),
+    ]);
+
     let discount = 0;
     let appliedCoupon: CouponInfo | null = null;
 
-    if (couponCode) {
-      const result = await validateCoupon({
-        code: couponCode,
-        userId: user.id,
-        subtotal,
-      });
-      if (!result.ok) return fail(result.message, 400);
-      appliedCoupon = result.coupon;
-      discount = result.discount;
+    if (couponResult) {
+      if (!couponResult.ok) return fail(couponResult.message, 400);
+      appliedCoupon = couponResult.coupon;
+      discount = couponResult.discount;
     }
 
-    const deliveryCharge = DELIVERY_CHARGE;
+    const deliveryCharge = calculateDeliveryCharge(subtotal, deliverySettings);
     const totalAmount = Math.max(0, subtotal - discount + deliveryCharge);
     const orderNumber = generateOrderNumber();
 

@@ -12,9 +12,11 @@ import {
 import { toast } from "@/components/ui/toast";
 import type { CartItemData } from "@/components/Cart/Item";
 import {
-  DELIVERY_CHARGE,
+  DEFAULT_DELIVERY_SETTINGS,
+  calculateDeliveryCharge,
   checkCouponForSubtotal,
   type CouponInfo,
+  type DeliverySettings,
 } from "@/lib/coupons-shared";
 import {
   buildCustomPosterPriceMap,
@@ -44,9 +46,11 @@ type CartContextValue = {
    *  Resolves true only if everything is saved on the server. */
   flush: () => Promise<boolean>;
 
-  // Coupon
+  // Coupon & Delivery
   coupon: CouponInfo | null;
   discount: number;
+  deliveryCharge: number;
+  deliverySettings: DeliverySettings;
   total: number;
   couponWarning: string | null;
   availableCoupons: CouponInfo[];
@@ -68,16 +72,21 @@ export function CartProvider({
   initialItems,
   initialAvailableCoupons,
   initialCustomPrices,
+  initialDeliverySettings,
   children,
 }: {
   initialItems: CartItemData[];
   initialAvailableCoupons?: CouponInfo[];
   initialCustomPrices?: CustomPosterPriceMap;
+  initialDeliverySettings?: DeliverySettings;
   children: React.ReactNode;
 }) {
   const [items, setItems] = useState(initialItems);
   const [customPrices, setCustomPrices] = useState<CustomPosterPriceMap>(
     initialCustomPrices ?? {}
+  );
+  const [deliverySettings, setDeliverySettings] = useState<DeliverySettings>(
+    initialDeliverySettings ?? DEFAULT_DELIVERY_SETTINGS
   );
   const [coupon, setCoupon] = useState<CouponInfo | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<CouponInfo[]>(
@@ -292,6 +301,25 @@ export function CartProvider({
     return () => controller.abort();
   }, [initialCustomPrices, initialItems]);
 
+  // Fallback load of delivery settings from store_settings if omitted
+  useEffect(() => {
+    if (initialDeliverySettings !== undefined) return;
+
+    const controller = new AbortController();
+    fetch("/api/store-settings", { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!controller.signal.aborted && data?.success && data.deliverySettings) {
+          setDeliverySettings(data.deliverySettings as DeliverySettings);
+        }
+      })
+      .catch(() => {
+        // Keep DEFAULT_DELIVERY_SETTINGS on transient fetch error
+      });
+
+    return () => controller.abort();
+  }, [initialDeliverySettings]);
+
   const applyCoupon = useCallback(
     async (code: string) => {
       // make sure the server sees the same quantities as the screen
@@ -344,7 +372,7 @@ export function CartProvider({
     // coupon's minimum drops the discount and shows a warning
     const check = coupon ? checkCouponForSubtotal(coupon, subtotal) : null;
     const discount = check?.valid ? check.discount : 0;
-    const delivery = items.length === 0 ? 0 : DELIVERY_CHARGE;
+    const deliveryCharge = calculateDeliveryCharge(subtotal, deliverySettings);
 
     return {
       items,
@@ -355,17 +383,20 @@ export function CartProvider({
       itemCount: items.reduce((n, i) => n + i.quantity, 0),
       coupon,
       discount,
+      deliveryCharge,
+      deliverySettings,
       couponWarning: check && !check.valid ? check.reason ?? null : null,
       availableCoupons,
       couponsLoading,
       customPrices,
-      total: subtotal - discount + delivery,
+      total: Math.max(0, subtotal - discount + deliveryCharge),
       applyCoupon,
       removeCoupon,
     };
   }, [
     items,
     customPrices,
+    deliverySettings,
     coupon,
     availableCoupons,
     couponsLoading,

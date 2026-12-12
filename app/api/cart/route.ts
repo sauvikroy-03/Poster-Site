@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isCustomPosterConfig } from "@/lib/custom-poster";
 import { getCustomPosterPriceMap } from "@/lib/custom-poster-db";
+import { getDeliverySettings } from "@/lib/store-settings";
 import {
   deleteR2Keys,
   getR2Config,
@@ -58,7 +59,7 @@ export async function GET() {
       );
     }
 
-    const [{ data, error }, customPrices] = await Promise.all([
+    const [{ data, error }, customPrices, deliverySettings] = await Promise.all([
       supabase
         .from("cart_items")
         .select(`
@@ -88,6 +89,7 @@ export async function GET() {
         .eq("user_id", user.id)
         .order("created_at", { ascending: false }),
       getCustomPosterPriceMap({ includeInactive: true }),
+      getDeliverySettings(),
     ]);
 
     if (error) {
@@ -99,7 +101,7 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { success: true, items: data ?? [], customPrices },
+      { success: true, items: data ?? [], customPrices, deliverySettings },
       { status: 200 }
     );
   } catch (err: unknown) {

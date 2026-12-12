@@ -10,7 +10,7 @@ import DefaultAddress from "@/components/Cart/DefaultAddress";
 import CheckoutButton from "@/components/Cart/CheckoutButton";
 import CouponSection from "@/components/Cart/CouponSection";
 import { CartProvider, useCart } from "@/components/Cart/CartProvider";
-import { DELIVERY_CHARGE } from "@/lib/coupons-shared";
+import { type DeliverySettings } from "@/lib/coupons-shared";
 import type { CustomPosterPriceMap } from "@/lib/custom-poster";
 import { playMechanicalClick } from "@/lib/sounds";
 
@@ -22,12 +22,13 @@ interface CartDrawerProps {
   onClose: () => void;
   items: CartItemData[];
   customPrices?: CustomPosterPriceMap;
+  deliverySettings?: DeliverySettings;
   isLoading: boolean;
   sessionKey: number;
 }
 
 function CartDrawerContent({ onClose }: { onClose: () => void }) {
-  const { items, itemCount, subtotal, discount, total, coupon } = useCart();
+  const { items, itemCount, subtotal, discount, deliveryCharge, total, coupon } = useCart();
 
   if (items.length === 0) {
     return (
@@ -104,7 +105,9 @@ function CartDrawerContent({ onClose }: { onClose: () => void }) {
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="uppercase">Delivery Fee</span>
               <span className="font-bold text-foreground">
-                {DELIVERY_CHARGE === 0 ? "FREE" : `₹${DELIVERY_CHARGE}`}
+                {deliveryCharge === 0
+                  ? "FREE"
+                  : `₹${deliveryCharge.toLocaleString("en-IN")}`}
               </span>
             </div>
           </div>
@@ -134,6 +137,7 @@ export default function CartDrawer({
   onClose,
   items,
   customPrices,
+  deliverySettings,
   isLoading,
   sessionKey,
 }: CartDrawerProps) {
@@ -241,6 +245,7 @@ export default function CartDrawer({
                 key={sessionKey}
                 initialItems={items}
                 initialCustomPrices={customPrices}
+                initialDeliverySettings={deliverySettings}
               >
                 <CartDrawerContent onClose={onClose} />
               </CartProvider>

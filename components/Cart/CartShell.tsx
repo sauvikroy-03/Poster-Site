@@ -5,10 +5,9 @@ import DefaultAddress from "@/components/Cart/DefaultAddress";
 import CheckoutButton from "@/components/Cart/CheckoutButton";
 import CouponSection from "@/components/Cart/CouponSection";
 import { useCart } from "@/components/Cart/CartProvider";
-import { DELIVERY_CHARGE } from "@/lib/coupons-shared";
 
 export default function CartShell() {
-  const { items, subtotal, discount, total, coupon } = useCart();
+  const { items, subtotal, discount, deliveryCharge, total, coupon } = useCart();
 
   if (items.length === 0) {
     return (
@@ -60,7 +59,11 @@ export default function CartShell() {
 
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="uppercase">Delivery Fee</span>
-              <span className="font-bold text-foreground">₹{DELIVERY_CHARGE}</span>
+              <span className="font-bold text-foreground">
+                {deliveryCharge === 0
+                  ? "FREE"
+                  : `₹${deliveryCharge.toLocaleString("en-IN")}`}
+              </span>
             </div>
           </div>
 
