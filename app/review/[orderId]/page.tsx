@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ReviewForm from "@/components/Reviews/ReviewForm";
 
 export const metadata: Metadata = {
-  title: "Rate your order | Posterly",
+  title: "Rate your order | Posterly India",
   robots: { index: false, follow: false }, // private page, keep it out of search
 };
 

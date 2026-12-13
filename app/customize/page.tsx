@@ -5,7 +5,7 @@ import { getCustomPosterTiers } from "@/lib/custom-poster-db";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Customize your poster | Posterly",
+  title: "Customize your poster | Posterly India",
   description: "Upload a photo or grab a Pinterest pin and turn it into a poster.",
 };
 
@@ -18,7 +18,7 @@ export default async function CustomizePage() {
         <div className="mb-6 flex items-center gap-3">
           <span className="h-3.5 w-3.5 border-2 border-border bg-accent" />
           <span className="font-mono text-[11px] font-black uppercase tracking-[0.2em] text-foreground">
-            Posterly custom studio 
+            Posterly India custom studio 
           </span>
         </div>
 
