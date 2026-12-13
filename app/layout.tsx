@@ -30,18 +30,18 @@ const SITE_URL = (
 ).replace(/\/+$/, "");
 
 const SITE_DESCRIPTION =
-  "Discover a world of captivating posters at Posterly. Explore our curated collection of high-quality posters, perfect for adding personality and style to any space. From iconic movie prints to stunning artwork, find the perfect poster to express yourself and transform your walls.";
+  "Discover a world of captivating posters at Posterly India. Explore our curated collection of high-quality posters, perfect for adding personality and style to any space. From iconic movie prints to stunning artwork, find the perfect poster to express yourself and transform your walls.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: "Posterly India",
-  title: "Posterly - Posters for Every Wall",
+  title: "Posterly India - Posters for Every Wall",
   description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
     url: SITE_URL,
     siteName: "Posterly India",
-    title: "Posterly - Posters for Every Wall",
+    title: "Posterly India - Posters for Every Wall",
     description: SITE_DESCRIPTION,
   },
   keywords: [
