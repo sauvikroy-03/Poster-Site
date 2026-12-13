@@ -16,7 +16,7 @@ export default function Footer() {
                 P
               </div>
               <span className="text-lg font-black uppercase tracking-tight text-primary-foreground">
-                Posterly
+                Posterly India
               </span>
             </div>
             <p className="text-sm leading-relaxed text-primary-foreground/70">
@@ -82,7 +82,7 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-12">
         <div className="flex flex-col gap-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground/60 sm:flex-row sm:items-center sm:justify-between sm:gap-0">
-          <p>© 2026 Posterly. All rights reserved.</p>
+          <p>© 2026 Posterly India. All rights reserved. | Operated by Posterly</p>
           <p>Made in India · Printed on archival paper</p>
         </div>
       </div>

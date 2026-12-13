@@ -192,7 +192,7 @@ export default function Navbar() {
               P
             </span>
             <span className="text-lg font-extrabold tracking-tight text-foreground">
-              Posterly
+              Posterly India
             </span>
           </Link>
 

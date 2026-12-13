@@ -366,7 +366,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
               </form>
 
               <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground">
-                By continuing, you agree to Posterly&apos;s Terms and Privacy Policy.
+                By continuing, you agree to Posterly India&apos;s Terms and Privacy Policy.
               </p>
             </motion.div>
           )}
@@ -477,7 +477,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
               <h2 className="text-[20px] font-black tracking-tight text-foreground">
                 You&apos;re all set
               </h2>
-              <p className="text-xs text-muted-foreground">Welcome to Posterly.</p>
+              <p className="text-xs text-muted-foreground">Welcome to Posterly India.</p>
             </motion.div>
           )}
         </AnimatePresence>

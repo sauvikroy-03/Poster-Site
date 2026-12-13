@@ -97,6 +97,18 @@ async function getCategories(): Promise<CategoryInterface[]> {
 }
 
 export default async function Home() {
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://posterly.co.in"
+  ).replace(/\/+$/, "");
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Posterly India",
+    alternateName: ["Posterly", "posterly.co.in"],
+    url: `${siteUrl}/`,
+  };
+
   // Fetch both products and categories in parallel on the server
   const [products, categories] = await Promise.all([
     getProducts(),
@@ -105,6 +117,10 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
       <Hero initialProducts={products} />
       <CustomPosterBanner href='/customize'/>
       <FeaturedCategories initialCategories={categories} />
